@@ -62,7 +62,7 @@ export const Canvas = React.forwardRef<CanvasHandle, CanvasProps>(function Canva
   const [draft, setDraft] = React.useState<Mark | null>(null)
   const [moving, setMoving] = React.useState<Mark | null>(null)
   const transform = camera(image, frame, view)
-  const current = marks.find(m => m.id === selected)
+  const current = marks.find((m) => m.id === selected)
   const pan = space || !visible || tool === 'pan'
 
   React.useLayoutEffect(() => {
@@ -88,7 +88,7 @@ export const Canvas = React.forwardRef<CanvasHandle, CanvasProps>(function Canva
 
   React.useLayoutEffect(() => {
     if (!canvas.current) return
-    const items = moving ? marks.map(m => (m.id === moving.id ? moving : m)) : marks
+    const items = moving ? marks.map((m) => (m.id === moving.id ? moving : m)) : marks
     preview(
       canvas.current,
       frame,
@@ -106,7 +106,7 @@ export const Canvas = React.forwardRef<CanvasHandle, CanvasProps>(function Canva
   React.useLayoutEffect(() => {
     if (lastFocus.current === focusRequest || frame.width <= 1) return
     lastFocus.current = focusRequest
-    const mark = marks.find(m => m.id === focusRequest?.id)
+    const mark = marks.find((m) => m.id === focusRequest?.id)
     if (mark) onView(focus(image, frame, view, mark))
   }, [focusRequest, image, frame, view, marks, onView])
 
@@ -322,18 +322,18 @@ export const Canvas = React.forwardRef<CanvasHandle, CanvasProps>(function Canva
           cursor: pan ? 'grab' : tool === 'select' ? 'default' : 'crosshair',
         }}
         onPointerDown={down}
-        onPointerMove={e => motion(e, false)}
-        onPointerUp={e => motion(e, true)}
+        onPointerMove={(e) => motion(e, false)}
+        onPointerUp={(e) => motion(e, true)}
         onPointerCancel={abort}
         onLostPointerCapture={abort}
-        onKeyDown={e => {
+        onKeyDown={(e) => {
           if (e.code === 'Space' && !e.nativeEvent.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey) {
             e.preventDefault()
             e.stopPropagation()
             setSpace(true)
           }
         }}
-        onKeyUp={e => {
+        onKeyUp={(e) => {
           if (e.code === 'Space') setSpace(false)
         }}
         onBlur={() => setSpace(false)}

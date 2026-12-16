@@ -1,3 +1,4 @@
+import { type Access, validateBatch } from './limits'
 import type { Draft, Mode } from '../core/types'
 import { type Names, namesFor } from './protocol'
 
@@ -32,6 +33,7 @@ type Conversation = {
 }
 type Transaction = Names & {
   reuse: boolean
+  validate(access: Access, guide: Blob | null): void
   commit(guide: Blob | null, text: string, guideName: string): void
 }
 const imageTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
@@ -135,6 +137,13 @@ export function prepare(ctx: any, draft: Draft, mode: Mode, signal: AbortSignal)
     return {
       ...names,
       reuse: Boolean(reuse),
+      validate(access, guide) {
+        guard(ids)
+        const files = existing.filter((a) => a.kind === 'image').map((a) => a.file)
+        const added: Blob[] = mode === 'full' && !reuse ? [blob] : []
+        if (guide) added.push(guide)
+        validateBatch(access, mode, files, added)
+      },
       commit(guide, text, guideName) {
         hostCall(() => {
           check(!used, 'stale')

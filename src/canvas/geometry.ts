@@ -34,7 +34,9 @@ export function navigate(image: Size, frame: Size, view: View, from: Point, to: 
   const start = camera(image, frame, view)
   const target = start.source(from)
   const zoom =
-    factor === 1 ? view.zoom : clamp(start.scale * factor, Math.min(start.fit / 4, 1), Math.max(start.fit, 32))
+    factor === 1
+      ? view.zoom
+      : clamp(start.scale * factor, Math.min(start.fit / 4, 1), Math.max(start.fit, 32))
   const scale = zoom || start.fit
   return camera(image, frame, {
     zoom,
@@ -96,9 +98,9 @@ export function valid({ type, points }: Mark, min = 0.01) {
   if (type === 'pin') return points.length === 1
   if (points.length < 2) return false
   if (type === 'polygon') {
-    if (points.length < 3 || new Set(points.map(p => `${p.x}:${p.y}`)).size !== points.length) return false
+    if (points.length < 3 || new Set(points.map((p) => `${p.x}:${p.y}`)).size !== points.length) return false
     const [a, b] = points
-    return points.some(p => Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) >= min * min)
+    return points.some((p) => Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) >= min * min)
   }
   const box = bounds(points)
   return type === 'line' || type === 'arrow' || type === 'pen'
@@ -108,7 +110,7 @@ export function valid({ type, points }: Mark, min = 0.01) {
 
 export function vertex(points: Point[], p: Point, radius: number): Point[] | 'close' {
   if (points.length >= 3 && distance(points[0], p) <= radius) return 'close'
-  return points.some(q => distance(q, p) < radius / 5) ? points : [...points, p]
+  return points.some((q) => distance(q, p) < radius / 5) ? points : [...points, p]
 }
 
 export function undoVertex(polygon: Mark | null): Mark | null {
@@ -132,7 +134,7 @@ export function move(mark: Mark, delta: Point, image: Size): Mark {
   const dx = clamp(delta.x, -box.x, image.width - box.right)
   const dy = clamp(delta.y, -box.y, image.height - box.bottom)
   if (!dx && !dy) return mark
-  return { ...mark, points: mark.points.map(p => constrain({ x: p.x + dx, y: p.y + dy }, image)) }
+  return { ...mark, points: mark.points.map((p) => constrain({ x: p.x + dx, y: p.y + dy }, image)) }
 }
 
 export function controls(mark: Mark): Point[] {
@@ -186,10 +188,15 @@ export function badge(mark: Mark, image: Size, cssPixel = 0) {
   const unit = Math.max(0.5, Math.max(image.width, image.height) / 900, cssPixel * 0.8)
   const radius = Math.min(unit * (String(mark.id).length > 2 ? 14 : 11), image.width / 2, image.height / 2)
   const a = ['rect', 'ellipse', 'circle'].includes(mark.type) ? bounds(mark.points) : mark.points[0]
-  const axis = (v: number, length: number, direction: number) => clamp(v + direction * radius, radius, length - radius)
+  const axis = (v: number, length: number, direction: number) =>
+    clamp(v + direction * radius, radius, length - radius)
   const x = a.x < radius * 2.2 ? 1.2 : -1.2
   const y = a.y < radius * 2.2 ? 1.2 : -1.2
-  const place = (dx: number, dy: number) => ({ x: axis(a.x, image.width, dx), y: axis(a.y, image.height, dy), radius })
+  const place = (dx: number, dy: number) => ({
+    x: axis(a.x, image.width, dx),
+    y: axis(a.y, image.height, dy),
+    radius,
+  })
   const preferred = place(x, y)
   if (mark.type !== 'arrow' && mark.type !== 'line') return preferred
   const b = mark.points[1]
@@ -201,7 +208,7 @@ export function wings(mark: Mark): Point[] {
   const [a, b] = mark.points
   const angle = Math.atan2(a.y - b.y, a.x - b.x)
   const d = Math.min(distance(a, b) * 0.45, Math.max(10, mark.width * 5))
-  return [angle - 0.5, angle + 0.5].map(t => ({ x: b.x + Math.cos(t) * d, y: b.y + Math.sin(t) * d }))
+  return [angle - 0.5, angle + 0.5].map((t) => ({ x: b.x + Math.cos(t) * d, y: b.y + Math.sin(t) * d }))
 }
 
 function segment(p: Point, a: Point, b: Point) {
@@ -223,16 +230,18 @@ function contains(mark: Mark, p: Point, tolerance: number, fill: boolean) {
       ry = height / 2
     const x = Math.abs(p.x - c.x),
       y = Math.abs(p.y - c.y)
-    const inside = (w: number, h: number) => (type === 'rect' ? x <= w && y <= h : Math.hypot(x / w, y / h) <= 1)
+    const inside = (w: number, h: number) =>
+      type === 'rect' ? x <= w && y <= h : Math.hypot(x / w, y / h) <= 1
     return inside(rx + r, ry + r) && (fill || rx <= r || ry <= r || !inside(rx - r, ry - r))
   }
-  if (type === 'arrow' && wings(mark).some(q => segment(p, q, points[1]) <= r)) return true
+  if (type === 'arrow' && wings(mark).some((q) => segment(p, q, points[1]) <= r)) return true
   let inside = false
   for (let i = type === 'polygon' ? 0 : 1; i < points.length; i++) {
     const a = points[(i || points.length) - 1]
     const b = points[i]
     if (segment(p, a, b) <= r) return true
-    if (fill && a.y > p.y !== b.y > p.y && p.x < a.x + ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y)) inside = !inside
+    if (fill && a.y > p.y !== b.y > p.y && p.x < a.x + ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y))
+      inside = !inside
   }
   return inside
 }
@@ -240,11 +249,13 @@ function contains(mark: Mark, p: Point, tolerance: number, fill: boolean) {
 export function hit(marks: Mark[], p: Point, image: Size, tolerance: number, cssPixel = 0): Mark | undefined {
   const top = [...marks].reverse()
   return (
-    top.find(m => {
+    top.find((m) => {
       const label = badge(m, image, cssPixel)
       return distance(label, p) <= label.radius
     }) ??
-    top.find(m => contains(m, p, tolerance, false)) ??
-    top.find(m => ['rect', 'circle', 'ellipse', 'polygon'].includes(m.type) && contains(m, p, tolerance, true))
+    top.find((m) => contains(m, p, tolerance, false)) ??
+    top.find(
+      (m) => ['rect', 'circle', 'ellipse', 'polygon'].includes(m.type) && contains(m, p, tolerance, true),
+    )
   )
 }

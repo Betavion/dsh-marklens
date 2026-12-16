@@ -100,7 +100,7 @@ function paint(ctx: Context, image: ImageBitmap, marks: Mark[], overlay?: Overla
   ctx.restore()
   if (!overlay) return
   const { unit, pending, selected } = overlay
-  const active = overlay.handles && marks.find(m => m.id === selected)
+  const active = overlay.handles && marks.find((m) => m.id === selected)
   if (active) {
     for (const p of controls(active)) dot(ctx, p, 4.5 * unit, contrast(active.color), active.color, 2 * unit)
   }
@@ -150,7 +150,7 @@ export async function encode(image: ImageBitmap, marks: Mark[]): Promise<Blob> {
     if (!ctx) throw new Error('Canvas unavailable')
     paint(ctx, image, marks)
     return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))), 'image/png')
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))), 'image/png')
     })
   } finally {
     canvas.width = canvas.height = 0
