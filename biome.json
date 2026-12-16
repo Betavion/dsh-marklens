@@ -1,0 +1,9 @@
+{
+  "linter": {"enabled": true, "rules": {"preset": "none",
+    "correctness": {"noUnusedImports": "error", "noUnusedVariables": "error", "noUnreachable": "error", "useHookAtTopLevel": "error"},
+    "suspicious": {"noDuplicateObjectKeys": "error", "noDoubleEquals": "error", "noFallthroughSwitchClause": "error"},
+    "security": {"noDangerouslySetInnerHtml": "error"}
+  }},
+  "formatter": {"indentStyle": "space", "indentWidth": 2, "lineWidth": 110},
+  "javascript": {"formatter": {"quoteStyle": "single", "semicolons": "asNeeded"}}
+}
