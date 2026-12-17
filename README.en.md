@@ -103,3 +103,9 @@ npm pack
 [Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Acceptance matrix](docs/ACCEPTANCE.md) · [Verification](docs/VERIFICATION.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
 Released under the [MIT License](LICENSE). Retain the copyright and permission notice when redistributing.
+
+## Community listing
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to index this repository and display its plugin information on the site.
+
+Suggested category: UI & Experience (`interface`) · Interaction enhancements. This is a community directory, not an official DeepSeek service.

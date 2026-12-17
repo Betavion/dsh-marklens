@@ -103,3 +103,9 @@ npm pack
 [贡献指南](CONTRIBUTING.md) · [技术架构](docs/ARCHITECTURE.md) · [49 项验收清单](docs/ACCEPTANCE.md) · [验证记录](docs/VERIFICATION.md) · [更新日志](CHANGELOG.md) · [安全反馈](SECURITY.md)
 
 采用 [MIT 许可证](LICENSE)。允许使用、修改、商用和再分发，请保留版权与许可声明。
+
+## 社区收录
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
+建议分类：界面与体验（`interface`）· 交互增强。该站由社区维护，非 DeepSeek 官方平台。
