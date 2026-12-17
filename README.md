@@ -18,6 +18,22 @@
 
 第三方 DSH Web 插件，需 `^0.3.0-rc.1`。当前为 **0.1.0-beta.3**，已在 DSH `0.3.0-rc.1` 的 Web 配置安装试用。无需单独启动服务，也不需要为插件配置 API 密钥。
 
+### 从 npm 安装（推荐）
+
+使用 DSH 插件管理命令从 [npm](https://www.npmjs.com/package/dsh-marklens) 安装，不需要单独执行 `npm install`：
+
+```sh
+dsh plugin --profile web add dsh-marklens
+```
+
+如需固定到本文所示的测试版，改用以下命令：
+
+```sh
+dsh plugin --profile web add dsh-marklens@0.1.0-beta.3
+```
+
+### 从本地安装包安装
+
 从 [GitHub Release](https://github.com/Betavion/dsh-marklens/releases/tag/v0.1.0-beta.3) 下载 `dsh-marklens-0.1.0-beta.3.tgz`，在下载目录执行：
 
 ```sh

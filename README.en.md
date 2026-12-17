@@ -18,6 +18,22 @@ Mark a location in the DeepSeek Harness (DSH) sidebar and write a note next to i
 
 Third-party DSH Web plugin targeting `^0.3.0-rc.1`. Version **0.1.0-beta.3** has been installed and tried on the DSH `0.3.0-rc.1` Web profile. No extra server or API key is required.
 
+### Install from npm (recommended)
+
+Use the DSH plugin command to install from [npm](https://www.npmjs.com/package/dsh-marklens). No separate `npm install` is needed:
+
+```sh
+dsh plugin --profile web add dsh-marklens
+```
+
+To pin the beta version described here, use this command instead:
+
+```sh
+dsh plugin --profile web add dsh-marklens@0.1.0-beta.3
+```
+
+### Install from a local archive
+
 Download `dsh-marklens-0.1.0-beta.3.tgz` from the [GitHub release](https://github.com/Betavion/dsh-marklens/releases/tag/v0.1.0-beta.3), then run this from the download directory:
 
 ```sh
