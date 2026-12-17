@@ -1,6 +1,6 @@
 {
   "name": "dsh-marklens",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "description": "Mark up DSH images and add the original, numbered guide and spatial notes to a conversation draft.",
   "license": "MIT",
   "type": "module",

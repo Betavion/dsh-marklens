@@ -196,7 +196,8 @@
 }
 .ml-list {
   overflow: auto;
-  min-height: 74px;
+  flex: none;
+  min-height: 96px;
   position: relative;
   overscroll-behavior: contain;
 }

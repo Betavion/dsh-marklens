@@ -4,6 +4,10 @@ const pairs: Record<string, [string, string]> = {
   open: ['用 MarkLens 批注', 'Annotate with MarkLens'],
   annotate: ['批注', 'Annotate'],
   library: ['图片与草稿', 'Images & drafts'],
+  confirmTarget: [
+    '图片菜单未提供来源会话。将此图保存到以下主会话的本地批注草稿，并以它作为导入目标？',
+    'This image menu did not identify its source session. Save locally and target imports to this main session?',
+  ],
   openError: ['请回到原会话重试。', 'Retry in the original session.'],
   loadError: [
     '无法打开图片。请重新打开预览，或从消息框旁的 MarkLens 恢复草稿。',

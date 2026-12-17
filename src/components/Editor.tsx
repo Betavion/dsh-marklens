@@ -5,6 +5,15 @@ import type { CanvasHandle, Draft, Ink, Mark, Original, T, Tool } from '../core/
 import { type Action, type Timeline, edit, fresh } from '../core/history'
 import type { Controller } from '../integrations/dsh/controller'
 import { Icon, Tools, colors, keys } from './Toolbar'
+import {
+  composing,
+  listHeight,
+  listMinimum,
+  listMaximum,
+  revealRow,
+  selection,
+  selectForTool,
+} from '../core/interaction'
 import { Preview } from './Preview'
 
 type Props = {
@@ -25,7 +34,7 @@ export function Editor(props: Props) {
   const [error, fail] = React.useState('')
   const [attempt, retry] = React.useReducer((n) => n + 1, 0)
   React.useEffect(() => {
-    const detach = controller.attach(docKey, tabId)
+    const detach = controller.attach(docKey, original.sessionId, tabId)
     let live = true,
       image: ImageBitmap | undefined
     async function load() {
@@ -102,7 +111,8 @@ function Workspace({
     color: colors[0],
     width: Math.max(2, Math.min(64, Math.round(Math.max(image.width, image.height) / 400))),
   })
-  const [selected, select] = React.useState<number | null>(null)
+  const [request, select] = React.useState(() => selection(null))
+  const selected = request.id
   const [pending, plot] = React.useState(false)
   const [shown, show] = React.useState(true)
   const [focusRequest, focus] = React.useState<{ id: number } | null>(null)
@@ -113,13 +123,11 @@ function Workspace({
   const [height, resize] = React.useState(134)
   const group = React.useRef(0)
   const canvas = React.useRef<CanvasHandle>(null)
-  const viewport = React.useRef<HTMLDivElement>(null)
   const list = React.useRef<HTMLDivElement>(null)
   const drag = React.useRef<{ y: number; h: number } | null>(null)
   const current = marks.find((m) => m.id === selected)
   const status = React.useSyncExternalStore(controller.subscribe, () => controller.status(draft.key))
   const polygon = pending && tool === 'polygon'
-  const limit = (h: number) => Math.max(74, Math.min(h, 450))
   React.useEffect(() => {
     if (!visible) {
       review(false)
@@ -130,12 +138,8 @@ function Workspace({
     const row = list.current?.querySelector<HTMLElement>('[aria-current="true"]')
     if (!row || !list.current) return
     const parent = list.current
-    if (
-      row.offsetTop < parent.scrollTop ||
-      row.offsetTop + row.offsetHeight > parent.scrollTop + parent.clientHeight
-    )
-      parent.scrollTop = row.offsetTop
-  }, [selected, expanded, marks.length])
+    parent.scrollTop = revealRow(row.offsetTop, row.offsetHeight, parent.scrollTop, parent.clientHeight)
+  }, [request, expanded, height, marks.length, preview])
 
   function apply(action: Action) {
     const next = edit(timeline.current, action)
@@ -150,11 +154,11 @@ function Workspace({
     if (pending) return
     show(true)
     setTool(value)
-    select(null)
+    select(selectForTool(value, selected))
     pop(false)
   }
   function pick(id: number | null) {
-    select(id)
+    select(selection(id))
     pop(false)
     if (id !== null) expand(true)
   }
@@ -178,11 +182,11 @@ function Workspace({
   }
   function closeNote() {
     pop(false)
-    viewport.current?.focus({ preventScroll: true })
+    canvas.current?.focus()
   }
   function keydown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (
-      e.nativeEvent.isComposing ||
+      composing(e.nativeEvent) ||
       e.altKey ||
       e.defaultPrevented ||
       (e.target as HTMLElement).closest('textarea,input,select,[contenteditable=true]')
@@ -322,8 +326,6 @@ function Workspace({
       </div>
       <div
         className="ml-viewport"
-        tabIndex={-1}
-        ref={viewport}
         onPointerDownCapture={(e) => {
           if ((e.target as HTMLElement).tagName === 'CANVAS') pop(false)
         }}
@@ -372,8 +374,8 @@ function Workspace({
         role="separator"
         aria-label={t('resize')}
         aria-valuenow={height}
-        aria-valuemin={74}
-        aria-valuemax={450}
+        aria-valuemin={listMinimum}
+        aria-valuemax={listMaximum}
         tabIndex={0}
         onPointerDown={(e) => {
           drag.current = { y: e.clientY, h: height }
@@ -381,7 +383,7 @@ function Workspace({
           expand(true)
         }}
         onPointerMove={(e) => {
-          if (drag.current) resize(limit(drag.current.h + drag.current.y - e.clientY))
+          if (drag.current) resize(listHeight(drag.current.h + drag.current.y - e.clientY))
         }}
         onLostPointerCapture={() => {
           drag.current = null
@@ -389,7 +391,7 @@ function Workspace({
         onKeyDown={(e) => {
           if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
             e.preventDefault()
-            resize(limit(height + (e.key === 'ArrowUp' ? 16 : -16)))
+            resize(listHeight(height + (e.key === 'ArrowUp' ? 16 : -16)))
           }
         }}
       />
@@ -544,7 +546,7 @@ function Inline({
         onChange={(e) => onText(e.target.value)}
         onKeyDown={(e) => {
           e.stopPropagation()
-          if (!e.nativeEvent.isComposing && (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey))) {
+          if (!composing(e.nativeEvent) && (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey))) {
             e.preventDefault()
             close()
           }

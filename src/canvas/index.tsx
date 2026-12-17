@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { composing } from '../core/interaction'
 import type { CanvasHandle, CanvasProps, Mark, Point, View } from '../core/types'
 import {
   camera,
@@ -155,6 +156,7 @@ export const Canvas = React.forwardRef<CanvasHandle, CanvasProps>(function Canva
   }
 
   React.useImperativeHandle(ref, () => ({
+    focus: () => canvas.current?.focus({ preventScroll: true }),
     cancel: reset,
     finish() {
       if (polygon) finish(polygon)
@@ -327,7 +329,7 @@ export const Canvas = React.forwardRef<CanvasHandle, CanvasProps>(function Canva
         onPointerCancel={abort}
         onLostPointerCapture={abort}
         onKeyDown={(e) => {
-          if (e.code === 'Space' && !e.nativeEvent.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey) {
+          if (e.code === 'Space' && !composing(e.nativeEvent) && !e.ctrlKey && !e.altKey && !e.metaKey) {
             e.preventDefault()
             e.stopPropagation()
             setSpace(true)

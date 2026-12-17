@@ -45,6 +45,27 @@ export const supported = (s: Partial<Source>) =>
     ? /\.(png|webp|jpe?g|gif)$/i.test(s.path)
     : /^(blob:|data:image\/(png|jpeg|gif|webp);base64,)/i.test(s.url ?? '')
 
+// rc.1's MessageImage omits the source session, including in embedded chats.
+// Never silently assign that image (or resolve a foreign path) in the main tab.
+export function imageAction(
+  target: Partial<Source>,
+  current: () => string | undefined,
+  confirmTarget: (id: string) => boolean,
+  open: (source: Source) => Promise<void>,
+) {
+  const sessionId = current()
+  if (!sessionId || (target.sessionId !== undefined && target.sessionId !== sessionId)) return
+  const path = target.sessionId ? target.path : undefined
+  const url = target.url
+  if (!supported({ path, url })) return
+  const name = target.name ?? path?.split(/[\\/]/).pop() ?? 'image'
+  return async () => {
+    if (current() !== sessionId) throw Error('stale')
+    if (!target.sessionId && !confirmTarget(sessionId)) return
+    await open({ sessionId, name, path, url })
+  }
+}
+
 export function images(ctx: Host, ids: readonly string[]): BrowserImage[] {
   try {
     const resolved = ctx.get('conversation')?.resolveDraftAttachments?.(ids) ?? []
@@ -99,8 +120,8 @@ export class Controller {
     if (value) this.unfinished.add(key)
     else this.unfinished.delete(key)
   }
-  closeNotice(tabId: string) {
-    const key = this.tabs.get(tabId)
+  closeNotice(sessionId: string, tabId: string) {
+    const key = this.tabs.get(JSON.stringify([sessionId, tabId]))
     if (!key) return ''
     const status = this.status(key)
     void this.flush(key)
@@ -167,11 +188,13 @@ export class Controller {
       this.update(id, { pending: this.state(id).pending - 1 })
     }
   }
-  attach(key: string, tabId: string) {
+  attach(key: string, sessionId: string, tabId: string) {
+    // Tab IDs are only unique within one retained DSH session.
+    const address = JSON.stringify([sessionId, tabId])
     this.active.add(key)
-    this.tabs.set(tabId, key)
+    this.tabs.set(address, key)
     return () => {
-      this.tabs.delete(tabId)
+      this.tabs.delete(address)
       this.unfinished.delete(key)
       this.active.delete(key)
       void this.flush(key)

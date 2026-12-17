@@ -47,6 +47,7 @@ export type CanvasProps = {
   t: T
 }
 export type CanvasHandle = {
+  focus(): void
   cancel(): void
   undoPoint(): void
   finish(): void

@@ -86,19 +86,19 @@ test('A01–04: accept local image sources, refuse remote URLs; match existing d
 })
 test('F02/F05: closing flushes latest edit in order; failed writes remain recoverable; active draft deletion refused', async () => {
   const controller = new Controller({} as Host)
-  const detach = controller.attach(key, 'tab')
+  const detach = controller.attach(key, sessionId, 'tab')
   const draft = fresh(original, key)
   controller.queue(draft, 800)
   const saving = controller.flush(key)
   controller.queue({ ...draft, general: 'final' }, 800)
-  assert.equal(controller.closeNotice('tab'), 'closing')
+  assert.equal(controller.closeNotice(sessionId, 'tab'), 'closing')
   detach()
   await Promise.all([saving, controller.flush(key)])
   assert.equal((await getDraft(key))?.general, 'final')
   assert.equal(controller.status(key), 'saved')
-  const end = controller.attach(key, 'tab')
+  const end = controller.attach(key, sessionId, 'tab')
   controller.drawing(key, true)
-  assert.equal(controller.closeNotice('tab'), 'unfinished')
+  assert.equal(controller.closeNotice(sessionId, 'tab'), 'unfinished')
   controller.drawing(key, false)
   controller.queue({ ...draft, general: 'unsaved', nextId: 0 }, 800)
   await controller.flush(key)
@@ -156,4 +156,72 @@ test('F05: a temporary editing session never overwrites or deletes an unread dur
   await controller.discard(doc.sessionId, k)
   assert.equal((await controller.restore(k))?.general, 'durable')
   controller.dispose()
+})
+
+test('A07/F01/F02: two sessions with the same tab id own independent close guards', () => {
+  const controller = new Controller({} as Host)
+  const a = keyFor('a', hash),
+    b = keyFor('b', hash)
+  const closeA = controller.attach(a, 'a', 'tab1'),
+    closeB = controller.attach(b, 'b', 'tab1')
+  controller.drawing(a, true)
+  assert.equal(controller.closeNotice('a', 'tab1'), 'unfinished')
+  assert.equal(controller.closeNotice('b', 'tab1'), '')
+  closeA()
+  controller.drawing(b, true)
+  assert.equal(controller.closeNotice('a', 'tab1'), '')
+  assert.equal(controller.closeNotice('b', 'tab1'), 'unfinished')
+  closeB()
+  assert.equal(controller.closeNotice('b', 'tab1'), '')
+  controller.dispose()
+})
+
+test('A01/A02/E01: unscoped image menu requires explicit target and never reads a foreign path', async () => {
+  const { imageAction } = await import('../src/integrations/dsh/controller')
+  const opened: Array<{ sessionId: string; path?: string }> = []
+  let current = 'main'
+  const source = { url: 'blob:local/image', path: '/other/pic.png', name: 'test.png' }
+  const open = async (value: { sessionId: string; path?: string }) => {
+    opened.push(value)
+  }
+  const rejected = imageAction(
+    source,
+    () => current,
+    () => false,
+    open,
+  )
+  assert.ok(rejected)
+  await rejected()
+  assert.equal(opened.length, 0)
+  const accepted = imageAction(
+    source,
+    () => current,
+    (id) => id === 'main',
+    open,
+  )
+  assert.ok(accepted)
+  await accepted()
+  assert.equal(opened[0].sessionId, 'main')
+  assert.equal(opened[0].path, undefined)
+  assert.equal(
+    imageAction(
+      { ...source, sessionId: 'embedded' },
+      () => current,
+      () => true,
+      open,
+    ),
+    undefined,
+  )
+  const scoped = imageAction(
+    { ...source, sessionId: 'main' },
+    () => current,
+    () => assert.fail('unexpected confirmation'),
+    open,
+  )
+  assert.ok(scoped)
+  await scoped()
+  assert.equal(opened[1].path, source.path)
+  current = 'different'
+  await assert.rejects(accepted(), /stale/)
+  assert.equal(opened.length, 2)
 })

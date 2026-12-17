@@ -472,6 +472,19 @@ async function loadOriginal(ctx, source, signal) {
 // src/integrations/dsh/controller.ts
 var kind = "marklens";
 var supported = (s) => s.path ? /\.(png|webp|jpe?g|gif)$/i.test(s.path) : /^(blob:|data:image\/(png|jpeg|gif|webp);base64,)/i.test(s.url ?? "");
+function imageAction(target, current, confirmTarget, open2) {
+  const sessionId = current();
+  if (!sessionId || target.sessionId !== void 0 && target.sessionId !== sessionId) return;
+  const path = target.sessionId ? target.path : void 0;
+  const url = target.url;
+  if (!supported({ path, url })) return;
+  const name = target.name ?? path?.split(/[\\/]/).pop() ?? "image";
+  return async () => {
+    if (current() !== sessionId) throw Error("stale");
+    if (!target.sessionId && !confirmTarget(sessionId)) return;
+    await open2({ sessionId, name, path, url });
+  };
+}
 function images(ctx, ids) {
   try {
     const resolved = ctx.get("conversation")?.resolveDraftAttachments?.(ids) ?? [];
@@ -517,8 +530,8 @@ var Controller = class {
     if (value) this.unfinished.add(key);
     else this.unfinished.delete(key);
   }
-  closeNotice(tabId) {
-    const key = this.tabs.get(tabId);
+  closeNotice(sessionId, tabId) {
+    const key = this.tabs.get(JSON.stringify([sessionId, tabId]));
     if (!key) return "";
     const status = this.status(key);
     void this.flush(key);
@@ -581,11 +594,12 @@ var Controller = class {
       this.update(id2, { pending: this.state(id2).pending - 1 });
     }
   }
-  attach(key, tabId) {
+  attach(key, sessionId, tabId) {
+    const address = JSON.stringify([sessionId, tabId]);
     this.active.add(key);
-    this.tabs.set(tabId, key);
+    this.tabs.set(address, key);
     return () => {
-      this.tabs.delete(tabId);
+      this.tabs.delete(address);
       this.unfinished.delete(key);
       this.active.delete(key);
       void this.flush(key);
@@ -690,6 +704,23 @@ var React4 = __toESM(require("react"), 1);
 
 // src/canvas/index.tsx
 var React = __toESM(require("react"), 1);
+
+// src/core/interaction.ts
+function selection(id2) {
+  return { id: id2 };
+}
+function selectForTool(tool, current) {
+  return selection(tool === "select" ? current : null);
+}
+function revealRow(top, height, scroll, visible) {
+  return top < scroll || top + height > scroll + visible ? top : scroll;
+}
+var listMinimum = 96;
+var listMaximum = 450;
+var listHeight = (value) => Math.max(listMinimum, Math.min(listMaximum, Math.round(value)));
+function composing(event) {
+  return event.isComposing || event.keyCode === 229;
+}
 
 // src/canvas/geometry.ts
 var clamp = (n, min, max) => Math.max(min, Math.min(n, max));
@@ -1159,6 +1190,7 @@ var Canvas = React.forwardRef(function Canvas2(props, ref) {
     onCreate(mark);
   }
   React.useImperativeHandle(ref, () => ({
+    focus: () => canvas.current?.focus({ preventScroll: true }),
     cancel: reset,
     finish() {
       if (polygon) finish(polygon);
@@ -1318,7 +1350,7 @@ var Canvas = React.forwardRef(function Canvas2(props, ref) {
       onPointerCancel: abort,
       onLostPointerCapture: abort,
       onKeyDown: (e) => {
-        if (e.code === "Space" && !e.nativeEvent.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        if (e.code === "Space" && !composing(e.nativeEvent) && !e.ctrlKey && !e.altKey && !e.metaKey) {
           e.preventDefault();
           e.stopPropagation();
           setSpace(true);
@@ -1896,7 +1928,7 @@ function Editor(props) {
   const [error, fail] = React4.useState("");
   const [attempt, retry] = React4.useReducer((n) => n + 1, 0);
   React4.useEffect(() => {
-    const detach = controller.attach(docKey, tabId);
+    const detach = controller.attach(docKey, original.sessionId, tabId);
     let live = true, image;
     async function load() {
       fail("");
@@ -1958,7 +1990,8 @@ function Workspace({
     color: colors[0],
     width: Math.max(2, Math.min(64, Math.round(Math.max(image.width, image.height) / 400)))
   });
-  const [selected, select] = React4.useState(null);
+  const [request, select] = React4.useState(() => selection(null));
+  const selected = request.id;
   const [pending, plot] = React4.useState(false);
   const [shown, show] = React4.useState(true);
   const [focusRequest, focus2] = React4.useState(null);
@@ -1969,13 +2002,11 @@ function Workspace({
   const [height, resize2] = React4.useState(134);
   const group = React4.useRef(0);
   const canvas = React4.useRef(null);
-  const viewport = React4.useRef(null);
   const list = React4.useRef(null);
   const drag = React4.useRef(null);
   const current = marks.find((m) => m.id === selected);
   const status = React4.useSyncExternalStore(controller.subscribe, () => controller.status(draft.key));
   const polygon = pending && tool === "polygon";
-  const limit = (h) => Math.max(74, Math.min(h, 450));
   React4.useEffect(() => {
     if (!visible) {
       review(false);
@@ -1986,9 +2017,8 @@ function Workspace({
     const row = list.current?.querySelector('[aria-current="true"]');
     if (!row || !list.current) return;
     const parent = list.current;
-    if (row.offsetTop < parent.scrollTop || row.offsetTop + row.offsetHeight > parent.scrollTop + parent.clientHeight)
-      parent.scrollTop = row.offsetTop;
-  }, [selected, expanded, marks.length]);
+    parent.scrollTop = revealRow(row.offsetTop, row.offsetHeight, parent.scrollTop, parent.clientHeight);
+  }, [request, expanded, height, marks.length, preview2]);
   function apply(action) {
     const next = edit(timeline.current, action);
     if (next === timeline.current) return;
@@ -2002,11 +2032,11 @@ function Workspace({
     if (pending) return;
     show(true);
     setTool(value);
-    select(null);
+    select(selectForTool(value, selected));
     pop(false);
   }
   function pick(id2) {
-    select(id2);
+    select(selection(id2));
     pop(false);
     if (id2 !== null) expand(true);
   }
@@ -2030,10 +2060,10 @@ function Workspace({
   }
   function closeNote() {
     pop(false);
-    viewport.current?.focus({ preventScroll: true });
+    canvas.current?.focus();
   }
   function keydown(e) {
-    if (e.nativeEvent.isComposing || e.altKey || e.defaultPrevented || e.target.closest("textarea,input,select,[contenteditable=true]"))
+    if (composing(e.nativeEvent) || e.altKey || e.defaultPrevented || e.target.closest("textarea,input,select,[contenteditable=true]"))
       return;
     const key = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
@@ -2134,8 +2164,6 @@ function Workspace({
     "div",
     {
       className: "ml-viewport",
-      tabIndex: -1,
-      ref: viewport,
       onPointerDownCapture: (e) => {
         if (e.target.tagName === "CANVAS") pop(false);
       }
@@ -2189,8 +2217,8 @@ function Workspace({
       role: "separator",
       "aria-label": t("resize"),
       "aria-valuenow": height,
-      "aria-valuemin": 74,
-      "aria-valuemax": 450,
+      "aria-valuemin": listMinimum,
+      "aria-valuemax": listMaximum,
       tabIndex: 0,
       onPointerDown: (e) => {
         drag.current = { y: e.clientY, h: height };
@@ -2198,7 +2226,7 @@ function Workspace({
         expand(true);
       },
       onPointerMove: (e) => {
-        if (drag.current) resize2(limit(drag.current.h + drag.current.y - e.clientY));
+        if (drag.current) resize2(listHeight(drag.current.h + drag.current.y - e.clientY));
       },
       onLostPointerCapture: () => {
         drag.current = null;
@@ -2206,7 +2234,7 @@ function Workspace({
       onKeyDown: (e) => {
         if (["ArrowUp", "ArrowDown"].includes(e.key)) {
           e.preventDefault();
-          resize2(limit(height + (e.key === "ArrowUp" ? 16 : -16)));
+          resize2(listHeight(height + (e.key === "ArrowUp" ? 16 : -16)));
         }
       }
     }
@@ -2344,7 +2372,7 @@ function Inline({
       onChange: (e) => onText(e.target.value),
       onKeyDown: (e) => {
         e.stopPropagation();
-        if (!e.nativeEvent.isComposing && (e.key === "Escape" || e.key === "Enter" && !e.shiftKey)) {
+        if (!composing(e.nativeEvent) && (e.key === "Escape" || e.key === "Enter" && !e.shiftKey)) {
           e.preventDefault();
           close();
         }
@@ -2359,6 +2387,10 @@ var pairs = {
   open: ["用 MarkLens 批注", "Annotate with MarkLens"],
   annotate: ["批注", "Annotate"],
   library: ["图片与草稿", "Images & drafts"],
+  confirmTarget: [
+    "图片菜单未提供来源会话。将此图保存到以下主会话的本地批注草稿，并以它作为导入目标？",
+    "This image menu did not identify its source session. Save locally and target imports to this main session?"
+  ],
   openError: ["请回到原会话重试。", "Retry in the original session."],
   loadError: [
     "无法打开图片。请重新打开预览，或从消息框旁的 MarkLens 恢复草稿。",
@@ -2492,11 +2524,20 @@ var dictionary = (i) => Object.fromEntries(Object.entries(pairs).map(([k, v]) =>
 var dictionaries = { zh: dictionary(0), en: dictionary(1) };
 
 // src/components/marklens.css
-var marklens_default = '.ml {\n  --ml-line: var(--dsw-alias-border-l3);\n  --ml-muted: var(--dsw-alias-label-secondary);\n  --ml-paper: var(--dsw-alias-bg-layer-1);\n  --ml-ink: var(--dsw-alias-label-primary);\n  --ml-hover: var(--dsw-alias-interactive-bg-hover);\n  color: var(--ml-ink);\n  font-size: 13px;\n  line-height: 1.4;\n}\n.ml,\n.ml * {\n  box-sizing: border-box;\n}\n.ml-shell {\n  height: 100%;\n  min-height: 0;\n  width: 100%;\n  overflow: auto;\n  padding: 10px;\n  container-type: inline-size;\n}\n.ml-body,\n.ml-preview,\n.ml-tools,\n.ml-library {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  gap: 6px;\n}\n.ml-body {\n  height: 100%;\n  min-height: 540px;\n}\n.ml-tools {\n  margin: 0;\n  border: 0;\n  padding: 0;\n}\n.ml-row {\n  display: flex;\n  align-items: center;\n  gap: 3px;\n  min-width: 0;\n  flex-wrap: wrap;\n}\n.ml-grow {\n  flex: 1;\n  min-width: 0;\n}\n.ml-name {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.ml small,\n.ml label,\n.ml figcaption {\n  font-size: 12px;\n  color: var(--ml-muted);\n}\n.ml button,\n.ml textarea,\n.ml input,\n.ml select {\n  border: 1px solid transparent;\n  border-radius: 7px;\n  font: inherit;\n  color: inherit;\n  min-width: 0;\n  margin: 0;\n}\n.ml button,\n.ml a {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  min-width: 27px;\n  min-height: 29px;\n  padding: 4px 5px;\n  cursor: pointer;\n  background: transparent;\n  line-height: 1.35;\n}\n.ml a {\n  color: inherit;\n  text-decoration: underline;\n}\n.ml button:enabled:hover,\n.ml button[aria-pressed="true"],\n.ml-item[aria-current="true"] {\n  background: var(--ml-hover);\n}\n.ml button[aria-pressed="true"] {\n  border-color: var(--ml-muted);\n}\n.ml button:disabled,\n.ml fieldset:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.ml :focus-visible {\n  outline: 2px solid var(--ml-muted);\n  outline-offset: -2px;\n}\n.ml textarea,\n.ml input,\n.ml select {\n  padding: 5px 7px;\n  background: var(--ml-paper);\n  border-color: var(--ml-line);\n  user-select: text;\n  max-width: 100%;\n}\n.ml textarea {\n  display: block;\n  width: 100%;\n  resize: vertical;\n  min-height: 44px;\n  line-height: 1.4;\n}\n.ml select {\n  font-size: 12px;\n  padding: 4px;\n}\n.ml input[type="color"] {\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  cursor: pointer;\n}\n.ml input.ml-hex {\n  width: 75px;\n  font-family: monospace;\n  font-size: 12px;\n  padding: 4px;\n}\n.ml button.ml-dot {\n  min-width: 21px;\n  min-height: 21px;\n  padding: 2px;\n  border-radius: 50%;\n}\n.ml-dot span,\n.ml-chip {\n  display: inline-block;\n  width: 15px;\n  height: 15px;\n  border: 1px solid var(--ml-line);\n  border-radius: 50%;\n  flex: none;\n}\n.ml-viewport {\n  position: relative;\n  flex: 1 0 165px;\n  min-width: 0;\n  overflow: hidden;\n  border-radius: 8px;\n  background: var(--ml-hover);\n  outline: none;\n}\n.ml-inline {\n  position: absolute;\n  width: min(240px, calc(100% - 8px));\n  padding: 8px;\n  background: var(--ml-paper);\n  border: 1px solid var(--ml-line);\n  border-radius: 10px;\n  box-shadow: 0 3px 12px var(--ml-line);\n  max-height: calc(100% - 8px);\n  overflow: auto;\n}\n.ml-inline textarea {\n  resize: none;\n}\n.ml-split {\n  cursor: ns-resize;\n  padding: 4px;\n  touch-action: none;\n  flex: none;\n}\n.ml-split::before {\n  content: "";\n  display: block;\n  width: 48px;\n  height: 3px;\n  border-radius: 4px;\n  background: var(--ml-line);\n  margin: auto;\n}\n.ml-split:hover::before {\n  background: var(--ml-muted);\n}\n.ml-list {\n  overflow: auto;\n  min-height: 74px;\n  position: relative;\n  overscroll-behavior: contain;\n}\n.ml-item {\n  display: grid;\n  align-items: center;\n  grid-template-columns: auto minmax(0, 1fr) auto;\n  gap: 3px;\n  border-radius: 8px;\n  padding: 3px;\n}\n.ml .ml-excerpt {\n  display: block;\n  text-align: left;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.ml-footer {\n  border-top: 1px solid var(--ml-line);\n  padding: 8px 0;\n  flex: none;\n}\n.ml button.ml-primary {\n  color: var(--ml-paper);\n  background: var(--ml-ink);\n  padding: 7px 11px;\n  font-weight: 500;\n}\n.ml button.ml-primary:enabled:hover {\n  background: var(--ml-ink);\n  opacity: 0.86;\n}\n.ml-preview {\n  min-height: 100%;\n  gap: 10px;\n}\n.ml-preview textarea {\n  flex: 1 0 170px;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.ml-figures {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.ml-figures figure {\n  flex: 1 1 134px;\n  margin: 0;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n.ml-figures img {\n  display: block;\n  width: 100%;\n  height: clamp(95px, 20vh, 260px);\n  object-fit: contain;\n  background: var(--ml-hover);\n  border-radius: 7px;\n}\n.ml-dock {\n  max-width: 100%;\n  min-width: 0;\n  font-size: 12px;\n}\n.ml-dock progress {\n  width: 42px;\n  height: 4px;\n}\n.ml-library {\n  max-height: 180px;\n  overflow: auto;\n  background: var(--ml-paper);\n  padding: 6px;\n  border: 1px solid var(--ml-line);\n  border-radius: 9px;\n}\n.ml-library button {\n  justify-content: flex-start;\n}\n.ml-library img {\n  object-fit: contain;\n}\n@container (max-width: 340px) {\n  .ml-body {\n    min-height: 610px;\n  }\n  .ml-tools button {\n    padding-inline: 3px;\n  }\n  .ml-item {\n    grid-template-columns: minmax(0, 1fr) auto;\n  }\n  .ml-item > :nth-child(2) {\n    grid-row: 2;\n    grid-column: 1 / -1;\n  }\n  .ml-item > :first-child {\n    justify-content: flex-start;\n  }\n}\n';
+var marklens_default = '.ml {\n  --ml-line: var(--dsw-alias-border-l3);\n  --ml-muted: var(--dsw-alias-label-secondary);\n  --ml-paper: var(--dsw-alias-bg-layer-1);\n  --ml-ink: var(--dsw-alias-label-primary);\n  --ml-hover: var(--dsw-alias-interactive-bg-hover);\n  color: var(--ml-ink);\n  font-size: 13px;\n  line-height: 1.4;\n}\n.ml,\n.ml * {\n  box-sizing: border-box;\n}\n.ml-shell {\n  height: 100%;\n  min-height: 0;\n  width: 100%;\n  overflow: auto;\n  padding: 10px;\n  container-type: inline-size;\n}\n.ml-body,\n.ml-preview,\n.ml-tools,\n.ml-library {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  gap: 6px;\n}\n.ml-body {\n  height: 100%;\n  min-height: 540px;\n}\n.ml-tools {\n  margin: 0;\n  border: 0;\n  padding: 0;\n}\n.ml-row {\n  display: flex;\n  align-items: center;\n  gap: 3px;\n  min-width: 0;\n  flex-wrap: wrap;\n}\n.ml-grow {\n  flex: 1;\n  min-width: 0;\n}\n.ml-name {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.ml small,\n.ml label,\n.ml figcaption {\n  font-size: 12px;\n  color: var(--ml-muted);\n}\n.ml button,\n.ml textarea,\n.ml input,\n.ml select {\n  border: 1px solid transparent;\n  border-radius: 7px;\n  font: inherit;\n  color: inherit;\n  min-width: 0;\n  margin: 0;\n}\n.ml button,\n.ml a {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  min-width: 27px;\n  min-height: 29px;\n  padding: 4px 5px;\n  cursor: pointer;\n  background: transparent;\n  line-height: 1.35;\n}\n.ml a {\n  color: inherit;\n  text-decoration: underline;\n}\n.ml button:enabled:hover,\n.ml button[aria-pressed="true"],\n.ml-item[aria-current="true"] {\n  background: var(--ml-hover);\n}\n.ml button[aria-pressed="true"] {\n  border-color: var(--ml-muted);\n}\n.ml button:disabled,\n.ml fieldset:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.ml :focus-visible {\n  outline: 2px solid var(--ml-muted);\n  outline-offset: -2px;\n}\n.ml textarea,\n.ml input,\n.ml select {\n  padding: 5px 7px;\n  background: var(--ml-paper);\n  border-color: var(--ml-line);\n  user-select: text;\n  max-width: 100%;\n}\n.ml textarea {\n  display: block;\n  width: 100%;\n  resize: vertical;\n  min-height: 44px;\n  line-height: 1.4;\n}\n.ml select {\n  font-size: 12px;\n  padding: 4px;\n}\n.ml input[type="color"] {\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  cursor: pointer;\n}\n.ml input.ml-hex {\n  width: 75px;\n  font-family: monospace;\n  font-size: 12px;\n  padding: 4px;\n}\n.ml button.ml-dot {\n  min-width: 21px;\n  min-height: 21px;\n  padding: 2px;\n  border-radius: 50%;\n}\n.ml-dot span,\n.ml-chip {\n  display: inline-block;\n  width: 15px;\n  height: 15px;\n  border: 1px solid var(--ml-line);\n  border-radius: 50%;\n  flex: none;\n}\n.ml-viewport {\n  position: relative;\n  flex: 1 0 165px;\n  min-width: 0;\n  overflow: hidden;\n  border-radius: 8px;\n  background: var(--ml-hover);\n  outline: none;\n}\n.ml-inline {\n  position: absolute;\n  width: min(240px, calc(100% - 8px));\n  padding: 8px;\n  background: var(--ml-paper);\n  border: 1px solid var(--ml-line);\n  border-radius: 10px;\n  box-shadow: 0 3px 12px var(--ml-line);\n  max-height: calc(100% - 8px);\n  overflow: auto;\n}\n.ml-inline textarea {\n  resize: none;\n}\n.ml-split {\n  cursor: ns-resize;\n  padding: 4px;\n  touch-action: none;\n  flex: none;\n}\n.ml-split::before {\n  content: "";\n  display: block;\n  width: 48px;\n  height: 3px;\n  border-radius: 4px;\n  background: var(--ml-line);\n  margin: auto;\n}\n.ml-split:hover::before {\n  background: var(--ml-muted);\n}\n.ml-list {\n  overflow: auto;\n  flex: none;\n  min-height: 96px;\n  position: relative;\n  overscroll-behavior: contain;\n}\n.ml-item {\n  display: grid;\n  align-items: center;\n  grid-template-columns: auto minmax(0, 1fr) auto;\n  gap: 3px;\n  border-radius: 8px;\n  padding: 3px;\n}\n.ml .ml-excerpt {\n  display: block;\n  text-align: left;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.ml-footer {\n  border-top: 1px solid var(--ml-line);\n  padding: 8px 0;\n  flex: none;\n}\n.ml button.ml-primary {\n  color: var(--ml-paper);\n  background: var(--ml-ink);\n  padding: 7px 11px;\n  font-weight: 500;\n}\n.ml button.ml-primary:enabled:hover {\n  background: var(--ml-ink);\n  opacity: 0.86;\n}\n.ml-preview {\n  min-height: 100%;\n  gap: 10px;\n}\n.ml-preview textarea {\n  flex: 1 0 170px;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.ml-figures {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.ml-figures figure {\n  flex: 1 1 134px;\n  margin: 0;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n.ml-figures img {\n  display: block;\n  width: 100%;\n  height: clamp(95px, 20vh, 260px);\n  object-fit: contain;\n  background: var(--ml-hover);\n  border-radius: 7px;\n}\n.ml-dock {\n  max-width: 100%;\n  min-width: 0;\n  font-size: 12px;\n}\n.ml-dock progress {\n  width: 42px;\n  height: 4px;\n}\n.ml-library {\n  max-height: 180px;\n  overflow: auto;\n  background: var(--ml-paper);\n  padding: 6px;\n  border: 1px solid var(--ml-line);\n  border-radius: 9px;\n}\n.ml-library button {\n  justify-content: flex-start;\n}\n.ml-library img {\n  object-fit: contain;\n}\n@container (max-width: 340px) {\n  .ml-body {\n    min-height: 610px;\n  }\n  .ml-tools button {\n    padding-inline: 3px;\n  }\n  .ml-item {\n    grid-template-columns: minmax(0, 1fr) auto;\n  }\n  .ml-item > :nth-child(2) {\n    grid-row: 2;\n    grid-column: 1 / -1;\n  }\n  .ml-item > :first-child {\n    justify-content: flex-start;\n  }\n}\n';
 
-// src/client.tsx
+// src/integrations/dsh/seats.ts
 var id = "dsh-marklens";
 var locale = "markLens";
+var seats = {
+  editor: { name: "sidebar.right.pane.tab", key: id, locale },
+  title: { name: "sidebar.right.pane.tab.title", key: id, locale },
+  file: { name: "sidebar.right.tab.document.actions", id, order: 5, locale },
+  dock: { name: "conversation.composer.dock", id, order: 35, locale },
+  hero: { name: "conversation.hero.options", id, order: 35, locale }
+};
+
+// src/client.tsx
 function Logo() {
   return /* @__PURE__ */ React5.createElement(
     "svg",
@@ -2543,68 +2584,58 @@ var client_default = {
     );
     if (ctx.sidebarRight.registerCloseHandler) {
       ctx.effect(
-        () => ctx.sidebarRight.registerCloseHandler(kind, (_sessionId, tab) => {
-          const notice = controller.closeNotice(tab.id);
+        () => ctx.sidebarRight.registerCloseHandler(kind, (sessionId, tab) => {
+          const notice = controller.closeNotice(sessionId, tab.id);
           if (notice && !window.confirm(`${t(notice)}
 ${t("confirmClose")}`)) throw new Error(t("unsaved"));
         })
       );
     }
-    function slot(name, options, component) {
-      ctx.effect(
-        () => ctx.slots.inject(name, () => ctx.slots.register({ name, locale, ...options }, component))
-      );
+    function slot(options, component) {
+      ctx.effect(() => ctx.slots.inject(options.name, () => ctx.slots.register(options, component)));
     }
-    slot(
-      "sidebar.right.pane.tab",
-      { key: id },
-      function PageBody({ sessionId, useTabInfo, useAccess, useProjection, t: t2 }) {
-        const prompt = useAccess("session/prompt"), upload = useAccess("fileUploads/upload"), limits = useProjection("imageLimits");
-        const access = React5.useMemo(() => ({ prompt, upload, limits }), [prompt, upload, limits]);
-        const { tab } = useTabInfo();
-        const content = tab.navigation.params;
-        if (!content || sessionId !== content.original?.sessionId) return /* @__PURE__ */ React5.createElement("p", { role: "alert" }, t2("loadError"));
-        return /* @__PURE__ */ React5.createElement("div", { className: "ml ml-shell" }, /* @__PURE__ */ React5.createElement("style", null, marklens_default), /* @__PURE__ */ React5.createElement(
-          Editor,
-          {
-            access,
-            tabId: tab.id,
-            key: content.key,
-            controller,
-            original: content.original,
-            docKey: content.key,
-            t: t2,
-            signal: tab.signal,
-            visible: tab.visible
-          }
-        ));
-      }
-    );
-    slot("sidebar.right.pane.tab.title", { key: id }, function TabTitle({ useTabInfo }) {
+    slot(seats.editor, function PageBody({ sessionId, useTabInfo, useAccess, useProjection, t: t2 }) {
+      const prompt = useAccess("session/prompt"), upload = useAccess("fileUploads/upload"), limits = useProjection("imageLimits");
+      const access = React5.useMemo(() => ({ prompt, upload, limits }), [prompt, upload, limits]);
+      const { tab } = useTabInfo();
+      const content = tab.navigation.params;
+      if (!content || sessionId !== content.original?.sessionId) return /* @__PURE__ */ React5.createElement("p", { role: "alert" }, t2("loadError"));
+      return /* @__PURE__ */ React5.createElement("div", { className: "ml ml-shell" }, /* @__PURE__ */ React5.createElement("style", null, marklens_default), /* @__PURE__ */ React5.createElement(
+        Editor,
+        {
+          access,
+          tabId: tab.id,
+          key: content.key,
+          controller,
+          original: content.original,
+          docKey: content.key,
+          t: t2,
+          signal: tab.signal,
+          visible: tab.visible
+        }
+      ));
+    });
+    slot(seats.title, function TabTitle({ useTabInfo }) {
       const name = useTabInfo().tab.navigation.params?.original?.name;
       return /* @__PURE__ */ React5.createElement(React5.Fragment, null, /* @__PURE__ */ React5.createElement(Logo, null), /* @__PURE__ */ React5.createElement("span", { title: name }, name || "MarkLens"));
     });
     function launch(source) {
       void controller.open(source).catch(() => ctx.get("contextMenus")?.notify(t("openError"), false));
     }
-    slot(
-      "sidebar.right.tab.document.actions",
-      { id, order: 5 },
-      function FileAction({ sessionId, absolutePath, t: t2 }) {
-        if (!supported({ path: absolutePath })) return null;
-        const name = absolutePath.split(/[\\/]/).pop() || "image";
-        return /* @__PURE__ */ React5.createElement("span", { className: "ml" }, /* @__PURE__ */ React5.createElement("style", null, marklens_default), /* @__PURE__ */ React5.createElement(
-          "button",
-          {
-            type: "button",
-            title: t2("open"),
-            "aria-label": t2("open"),
-            onClick: () => launch({ sessionId, path: absolutePath, name })
-          },
-          /* @__PURE__ */ React5.createElement(Logo, null)
-        ));
-      }
-    );
+    slot(seats.file, function FileAction({ sessionId, absolutePath, t: t2 }) {
+      if (!supported({ path: absolutePath })) return null;
+      const name = absolutePath.split(/[\\/]/).pop() || "image";
+      return /* @__PURE__ */ React5.createElement("span", { className: "ml" }, /* @__PURE__ */ React5.createElement("style", null, marklens_default), /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          title: t2("open"),
+          "aria-label": t2("open"),
+          onClick: () => launch({ sessionId, path: absolutePath, name })
+        },
+        /* @__PURE__ */ React5.createElement(Logo, null)
+      ));
+    });
     ctx.inject(["contextMenus"], (child) => {
       child.effect(
         () => child.contextMenus.register({
@@ -2612,107 +2643,93 @@ ${t("confirmClose")}`)) throw new Error(t("unsaved"));
           target: "image",
           order: 90,
           resolve(target) {
-            const sessionId = target.sessionId ?? ctx.sidebarRight.mounted.getSnapshot();
-            if (!sessionId || !supported(target)) return [];
-            const name = target.name ?? target.path?.split(/[\\/]/).pop() ?? "image";
-            return [
-              {
-                id: "annotate",
-                label: t("open"),
-                failureLabel: t("openError"),
-                run: () => controller.open({ ...target, sessionId, name })
-              }
-            ];
+            const run = imageAction(
+              target,
+              () => ctx.sidebarRight.mounted.getSnapshot(),
+              (sessionId) => window.confirm(`${t("confirmTarget")}
+${sessionId}`),
+              (source) => controller.open(source)
+            );
+            return run ? [{ id: "annotate", label: t("open"), failureLabel: t("openError"), run }] : [];
           }
         })
       );
     });
-    slot(
-      "conversation.composer.dock",
-      { id, order: 35 },
-      function Dock({ sessionId, t: t2, useInput }) {
-        const ids = useInput((s) => s.attachmentIds);
-        const attachments = images(ctx, ids);
-        const state = React5.useSyncExternalStore(controller.subscribe, () => controller.state(sessionId));
-        const [expanded, expand] = React5.useState(false);
-        React5.useEffect(() => {
-          expand(false);
-          void controller.refresh(sessionId);
-        }, [sessionId]);
-        if (!attachments.length && !state.saved.length && !state.pending && !state.error && !state.unavailable)
-          return null;
-        return /* @__PURE__ */ React5.createElement("div", { className: "ml ml-dock" }, /* @__PURE__ */ React5.createElement("style", null, marklens_default), /* @__PURE__ */ React5.createElement("div", { className: "ml-row" }, /* @__PURE__ */ React5.createElement(
-          "button",
-          {
-            type: "button",
-            "aria-expanded": expanded,
-            title: t2("library"),
-            onClick: () => {
-              expand(!expanded);
-              if (!expanded) void controller.refresh(sessionId);
-            }
-          },
-          /* @__PURE__ */ React5.createElement(Logo, null),
-          " MarkLens · ",
-          t2("library"),
-          " (",
-          attachments.length + state.saved.length,
-          ")",
-          " ",
-          expanded ? "⌃" : "⌄"
-        ), state.unavailable && /* @__PURE__ */ React5.createElement("button", { type: "button", onClick: () => void controller.refresh(sessionId) }, t2("recoverError"), " · ", t2("retry")), state.pending > 0 && /* @__PURE__ */ React5.createElement("progress", { "aria-label": t2("loading") }), state.error && /* @__PURE__ */ React5.createElement(
-          "button",
-          {
-            type: "button",
-            role: "alert",
-            onClick: () => controller.update(sessionId, { error: "" })
-          },
-          t2(state.error),
-          " ×"
-        )), expanded && /* @__PURE__ */ React5.createElement("div", { className: "ml-library" }, attachments.map((a) => /* @__PURE__ */ React5.createElement(
-          "button",
-          {
-            type: "button",
-            key: a.id,
-            onClick: () => {
-              expand(false);
-              launch({ sessionId, draftId: a.id, url: a.previewUrl, name: a.file.name });
-            }
-          },
-          /* @__PURE__ */ React5.createElement("img", { src: a.previewUrl, alt: "", width: 26, height: 26 }),
-          /* @__PURE__ */ React5.createElement("span", { className: "ml-name" }, a.file.name),
-          t2("annotate")
-        )), state.saved.map((s) => /* @__PURE__ */ React5.createElement("div", { key: s.key, className: "ml-row" }, /* @__PURE__ */ React5.createElement(
-          "button",
-          {
-            type: "button",
-            className: "ml-grow",
-            onClick: () => {
-              expand(false);
-              launch({ sessionId, key: s.key, name: s.name });
-            }
-          },
-          /* @__PURE__ */ React5.createElement("span", { className: "ml-name" }, s.name),
-          /* @__PURE__ */ React5.createElement("small", null, s.count, " · ", new Date(s.updated).toLocaleString()),
-          controller.status(s.key) === "storageError" && t2("unsaved")
-        ), /* @__PURE__ */ React5.createElement(
-          "button",
-          {
-            type: "button",
-            title: t2("deleteDraft"),
-            "aria-label": `${t2("deleteDraft")} ${s.name}`,
-            onClick: () => {
-              if (window.confirm(
-                `${t2(controller.isTemporary(s.key) ? "deleteTemporary" : "deleteDraft")}
+    function Library({ sessionId, t: t2, useInput, compact }) {
+      const ids = useInput((s) => s.attachmentIds);
+      const attachments = images(ctx, ids);
+      const state = React5.useSyncExternalStore(controller.subscribe, () => controller.state(sessionId));
+      const [expanded, expand] = React5.useState(false);
+      React5.useEffect(() => {
+        expand(false);
+        void controller.refresh(sessionId);
+      }, [sessionId]);
+      if (!attachments.length && !state.saved.length && !state.pending && !state.error && !state.unavailable)
+        return null;
+      return /* @__PURE__ */ React5.createElement("div", { className: "ml ml-dock" }, /* @__PURE__ */ React5.createElement("style", null, marklens_default), /* @__PURE__ */ React5.createElement("div", { className: "ml-row" }, /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          "aria-expanded": expanded,
+          title: `MarkLens · ${t2("library")}`,
+          "aria-label": `MarkLens · ${t2("library")}`,
+          onClick: () => {
+            expand(!expanded);
+            if (!expanded) void controller.refresh(sessionId);
+          }
+        },
+        /* @__PURE__ */ React5.createElement(Logo, null),
+        " ",
+        compact ? "MarkLens" : `MarkLens · ${t2("library")} (${attachments.length + state.saved.length})`,
+        " ",
+        expanded ? "⌃" : "⌄"
+      ), state.unavailable && /* @__PURE__ */ React5.createElement("button", { type: "button", onClick: () => void controller.refresh(sessionId) }, t2("recoverError"), " · ", t2("retry")), state.pending > 0 && /* @__PURE__ */ React5.createElement("progress", { "aria-label": t2("loading") }), state.error && /* @__PURE__ */ React5.createElement("button", { type: "button", role: "alert", onClick: () => controller.update(sessionId, { error: "" }) }, t2(state.error), " ×")), expanded && /* @__PURE__ */ React5.createElement("div", { className: "ml-library" }, attachments.map((a) => /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          key: a.id,
+          onClick: () => {
+            expand(false);
+            launch({ sessionId, draftId: a.id, url: a.previewUrl, name: a.file.name });
+          }
+        },
+        /* @__PURE__ */ React5.createElement("img", { src: a.previewUrl, alt: "", width: 26, height: 26 }),
+        /* @__PURE__ */ React5.createElement("span", { className: "ml-name" }, a.file.name),
+        t2("annotate")
+      )), state.saved.map((s) => /* @__PURE__ */ React5.createElement("div", { key: s.key, className: "ml-row" }, /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          className: "ml-grow",
+          onClick: () => {
+            expand(false);
+            launch({ sessionId, key: s.key, name: s.name });
+          }
+        },
+        /* @__PURE__ */ React5.createElement("span", { className: "ml-name" }, s.name),
+        /* @__PURE__ */ React5.createElement("small", null, s.count, " · ", new Date(s.updated).toLocaleString()),
+        controller.status(s.key) === "storageError" && t2("unsaved")
+      ), /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          title: t2("deleteDraft"),
+          "aria-label": `${t2("deleteDraft")} ${s.name}`,
+          onClick: () => {
+            if (window.confirm(
+              `${t2(controller.isTemporary(s.key) ? "deleteTemporary" : "deleteDraft")}
 ${s.name}`
-              ))
-                void controller.discard(sessionId, s.key);
-            }
-          },
-          "×"
-        )))));
-      }
-    );
+            ))
+              void controller.discard(sessionId, s.key);
+          }
+        },
+        "×"
+      )))));
+    }
+    slot(seats.dock, Library);
+    slot(seats.hero, function HeroLibrary(props) {
+      return /* @__PURE__ */ React5.createElement(Library, { ...props, compact: true });
+    });
   }
 };
 

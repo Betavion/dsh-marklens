@@ -4,21 +4,21 @@
 
 MarkLens adds numbered visual feedback to a DSH Web conversation. Point to an icon with an arrow, outline a region, or pin an exact location. Write a note next to each mark, then review the images and text **before** adding them to the active composer. MarkLens never sends the message.
 
-**Beta, not an official DSH plugin.** Targets `^0.3.0-rc.1`. The adapter was checked against 0.3.0-rc.1 source. A live installation, browser UI and end-to-end prompt still need validation. No runtime npm dependencies, no separate server. MIT licensed.
+**Beta, not an official DSH plugin.** Targets `^0.3.0-rc.1`. The adapter was checked against 0.3.0-rc.1 source. Local installation was verified on the Web profile. Browser rendering and end-to-end composer interaction still need validation. No runtime npm dependencies, no separate server. MIT licensed.
 
 ## Install from a trusted local archive
 
 Use the prebuilt archive for the intended profile. Installation changes that profile across sessions. For example, in a disposable test profile:
 
 ```sh
-dsh plugin --profile demo add ./dsh-marklens-0.1.0-beta.2.tgz
+dsh plugin --profile demo add ./dsh-marklens-0.1.0-beta.3.tgz
 ```
 
 Follow the plugin manager's activation instructions. For a linked checkout, build first and select its absolute directory in the DSH plugin manager. This beta is distributed locally; no registry availability is implied.
 
 ## Use
 
-1. Open the context menu on a loaded chat image (including the enlarged view) and choose **Annotate with MarkLens**. Close the lightbox to see the sidebar. Alternatively use the speech-bubble pencil in a workspace preview, or **MarkLens → Images & drafts** beside the composer for unsent files and saved work.
+1. Open the context menu on a loaded chat image (including the enlarged view) and choose **Annotate with MarkLens**. If the menu lacks a source session, confirm the destination before the image is cached. Close the lightbox to see the sidebar. Alternatively use the speech-bubble pencil in a workspace preview, or **MarkLens → Images & drafts** beside the composer for unsent files and saved work. Before the first message, look for **MarkLens** in the workspace row.
 2. Choose a tool. Drag to draw; click once for a pin. Click polygon vertices and finish at the starting point or press Enter. Enter confirms an inline note, Shift+Enter adds a line. Leave it blank if location alone is sufficient.
 3. Select a shape to move or resize it, or click its row to locate it. The palette describes the selected mark; choose a drawing tool again to set the next stroke. Drag the divider to resize notes. Use the eye to compare against the original.
 4. Add overall notes and choose **Preview & add**. Default: original + annotated PNG + numbered spatial notes. Other modes: guide and notes, or notes only. You can also download the guide or copy the text. If clipboard access is blocked, copy the selected text manually.

@@ -4,7 +4,7 @@ The Host entry is intentionally empty. An insert-only Cordis patch activates one
 
 | Boundary | Responsibility |
 |---|---|
-| `src/client.tsx` | Optional `contextMenus` image contributor; `sidebar.right.tab.document.actions` file action; `conversation.composer.dock` library. Uses the `sidebar.right.pane.tab` body/title slots, `keepMounted` and a deterministic `openContent` key. |
+| `src/client.tsx` | Optional `contextMenus` image contributor; `sidebar.right.tab.document.actions` file action; `conversation.composer.dock` and `conversation.hero.options` library. Uses the `sidebar.right.pane.tab` body/title slots, `keepMounted` and a deterministic `openContent` key. |
 | `src/integrations/dsh` | Session checks, read policy, draft job ownership beyond tab unmount, close/refresh safeguards and retry state. |
 | `src/core`, `src/canvas` | Immutable content history, stable high-water IDs, source-pixel geometry and separate viewport. Paths and numbered badges share a painter. Only the interactive surface renders handles, pending vertices and selection. |
 | `src/components` | Controlled inline note and linked list, scoped shortcuts, preview, copy and download. No comments rendered into guide pixels. |
@@ -15,7 +15,7 @@ The Host entry is intentionally empty. An insert-only Cordis patch activates one
 
 Baseline: npm installation `@deepseek-ai/dsh@0.3.0-rc.1`. The manifest range `^0.3.0-rc.1` does not certify every release. Recheck the sidebar-right registry/service and slots, conversation session props, file access API and composer controller on every target version. Do not bypass a version gate.
 
-Source addresses use `sessionId` plus SHA-256. The digest is of encoded bytes, not visual similarity. Opening a matching address reveals the editor in this session. Closing a transient tab does not delete the local draft. Sidebar explicit removal supports synchronous cleanup in rc.1; cancellation uses the documented throw-to-preserve behavior. Tab disposal and browser termination do not wait for async writes.
+Source addresses use `sessionId` plus SHA-256. The digest is of encoded bytes, not visual similarity. Opening a matching address reveals the editor in this session. Tab numbers can repeat across sessions: close protection uses the pair of session ID and tab ID. Closing a transient tab does not delete the local draft. Sidebar explicit removal supports synchronous cleanup in rc.1; cancellation uses the documented throw-to-preserve behavior. Tab disposal and browser termination do not wait for async writes.
 
 The conversation controller's `createDrafts`, `resolveDraftAttachments` and `releaseDraftAttachments` are concrete methods rather than guarantees of `IConversation`. The code checks capabilities and avoids replacing editor contents. It compares the retained session binding, input hub, editor revision, and ordered attachment IDs before committing. Only new images are allocated. If a later step refuses, the adapter removes new IDs and releases descriptors when possible. It cannot retract host uploads or roll back a send already locked by the host. Text insertion uses `requestDraftInitialization` with `whenDraftExists: 'append'`. No send operation is invoked.
 
