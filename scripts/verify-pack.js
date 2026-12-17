@@ -14,7 +14,10 @@ const contents = tar('-tzf', file).trim().split('\n').sort()
 const required = [
   'package.json',
   'README.md',
-  'README.zh-CN.md',
+  'README.en.md',
+  'CONTRIBUTING.md',
+  'docs/images/landscape.svg',
+  'docs/images/tools.svg',
   'LICENSE',
   'SECURITY.md',
   'CHANGELOG.md',

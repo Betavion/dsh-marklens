@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="138" viewBox="0 0 1120 138" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Rectangle, circle, ellipse, polygon, freehand, line, arrow and pin</title>
+  <rect width="1120" height="138" rx="20" fill="#eaf2f6"/>
+  <path d="M140 30v78m140-78v78m140-78v78m140-78v78m140-78v78m140-78v78m140-78v78" stroke="#cadbe5" stroke-width="2"/>
+  <g stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="35" y="44" width="70" height="50" stroke="#1168c1"/>
+    <circle cx="210" cy="69" r="31" stroke="#db3347"/>
+    <ellipse cx="350" cy="69" rx="43" ry="24" stroke="#7638b5"/>
+    <path d="m452 59 33-25 43 17-10 44-55 5z" stroke="#14826e"/>
+    <path d="M589 85c14-40 42-71 29-25s-7 52 13 15 34-45 26-16-3 31 14 4" stroke="#cc5a1d"/>
+    <path d="m739 95 62-52" stroke="#7638b5"/>
+    <path d="m876 96 68-54-7 31m7-31-32-1" stroke="#1168c1"/>
+    <path d="M1050 105c-10-13-28-30-28-45a28 28 0 0 1 56 0c0 15-18 32-28 45z" stroke="#db3347"/>
+    <circle cx="1050" cy="60" r="10" stroke="#db3347"/>
+  </g>
+</svg>

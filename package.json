@@ -8,7 +8,10 @@
     "dsh",
     "deepseek-harness",
     "image-annotation",
-    "plugin"
+    "plugin",
+    "image-feedback",
+    "visual-review",
+    "dsh-plugin"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.1"
@@ -30,9 +33,10 @@
     "locale/*.json",
     "icon.svg",
     "docs",
-    "README.zh-CN.md",
+    "README.en.md",
     "CHANGELOG.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "CONTRIBUTING.md"
   ],
   "scripts": {
     "build": "node scripts/build.js",
@@ -65,5 +69,13 @@
     "fake-indexeddb": "6.2.9",
     "tsx": "4.23.16",
     "typescript": "5.9.3"
+  },
+  "homepage": "https://github.com/Betavion/dsh-marklens#readme",
+  "bugs": {
+    "url": "https://github.com/Betavion/dsh-marklens/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Betavion/dsh-marklens.git"
   }
 }

@@ -21,4 +21,4 @@ The conversation controller's `createDrafts`, `resolveDraftAttachments` and `rel
 
 ## Release process
 
-CI builds with Node 22 and 24 and checks the committed browser artifact and archive. A beta is not a release tag. Only publish after the manual matrix passes on an authorized test profile. Record the repository URL once assigned; do not ship an invented URL or maintainer identity.
+CI builds with Node 22 and 24 and checks the committed browser artifact and archive. A beta is not a release tag. For beta releases, disclose outstanding manual checks. Complete the manual matrix before a stable release.

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="400" viewBox="0 0 1120 400" role="img" aria-labelledby="title desc">
+  <title id="title">MarkLens · Original and numbered guide</title>
+  <desc id="desc">Two matching mountain landscapes. In the second, a red circle surrounds a balloon, a blue arrow points to a cabin, and a purple rectangle frames three pines.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#83c8df"/><stop offset="1" stop-color="#ffefd2"/></linearGradient>
+    <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#9ddbd5"/><stop offset="1" stop-color="#57a8bb"/></linearGradient>
+    <linearGradient id="paper" x2="1" y2="1"><stop stop-color="#11283c"/><stop offset="1" stop-color="#1c4352"/></linearGradient>
+    <clipPath id="frame"><rect width="480" height="300" rx="14"/></clipPath>
+    <g id="pine"><path d="M-2 0h4v-41h-4z" fill="#694f43"/><path d="M0-67-12-38h5l-11 18h9l-12 13h42L10-20h8L7-38h5z" fill="#105160"/><path d="M0-67-12-38h5l-11 18h9l-12 13H0z" fill="#23766e"/></g>
+    <g id="picture" clip-path="url(#frame)">
+      <path d="M0 0h480v210H0z" fill="url(#sky)"/>
+      <circle cx="377" cy="76" r="33" fill="#fff2b6"/>
+      <path d="M6 89q4-10 22-9 9-23 33-4 22-2 23 13zm204-38q5-8 17-7 15-27 36-4 16-1 24 11zm180 46q8-9 22-8 12-19 30-4 21-1 25 12z" fill="#fffdf1" opacity=".86"/>
+      <path d="m0 151 78-46 70 43 113-79 71 64 62-29 86 38v63H0z" fill="#83a9b3"/>
+      <path d="m201 111 60-42 43 39-27-9-8 7-17-15-15 17-9-5z" fill="#fffaee"/>
+      <path d="M0 125 51 98l59 43 48-19 55 40 39-21 55 28 109-46 64 25v60H0z" fill="#528d94"/>
+      <path d="M0 148q89-1 158 30 35 16 83 12l57-23 90 1 92-30v73H0z" fill="#287678"/>
+      <path d="M0 191h480v109H0z" fill="url(#lake)"/>
+      <path d="m193 192 95 35 69-21 123 29v-44z" fill="#4991a2" opacity=".5"/>
+      <path d="M188 209h53m-29 14h85m-108 18h30m19 23h54m-168 17h77m211-42h38m-102 10h37m-55 27h27" fill="none" stroke="#d2f4e8" stroke-width="3" stroke-linecap="round" opacity=".74"/>
+      <path d="M480 173q-64 15-108 15t-78 11q-18 6-3 9 74 8 189 3z" fill="#c0ca77"/>
+      <path d="M480 202q-83 11-190 4-19 1 5 6t185 4z" fill="#27716d"/>
+      <use href="#pine" transform="translate(426 193) scale(.75)"/><use href="#pine" transform="translate(453 195) scale(1.05)"/>
+      <path d="M336 199v-30h53v30z" fill="#e8ab60"/><path d="M336 199v-30l15-15 16 15v30z" fill="#ffdf9c"/>
+      <path d="M329 174l22-23h28l17 23h-31l-14-15-15 15z" fill="#974735"/><path d="M329 174l22-23 20 23h-7l-13-15-15 15z" fill="#713834"/>
+      <path d="M346 199v-18h10v18zm27-18h9v9h-9z" fill="#304e5e"/>
+      <path d="M0 213q50-22 99 4t88 28q23 6 11 12L0 293z" fill="#90b362"/>
+      <path d="M0 235q63-20 143 16l-5 12L0 287z" fill="#367a63"/>
+      <use href="#pine" transform="translate(53 235) scale(.95)"/><use href="#pine" transform="translate(91 244) scale(1.32)"/><use href="#pine" transform="translate(126 242) scale(.76)"/>
+      <path d="M0 268q52-23 102-7t111 39H0zm480-16q-76 3-116 48h116z" fill="#124d53"/>
+      <path d="M0 279q39-15 85-7t58 28H0zm480-7q-49 1-71 28h71z" fill="#1d6464"/>
+      <g transform="translate(140 69)">
+        <path d="M-9 17l4 14H5l4-14" fill="none" stroke="#764432" stroke-width="1.8"/>
+        <path d="M-5 30H5l-1 7h-8z" fill="#764432"/>
+        <path d="M-8 22C-41-6-17-27 0-27S41-6 8 22z" fill="#e76038"/>
+        <path d="M-4 22C-20-10-9-27 0-27S20-10 4 22z" fill="#ffcc75"/>
+        <path d="M0-27Q-5-9-1 22h2Q5-9 0-27" fill="#ffedaf"/>
+      </g>
+    </g>
+    <g id="guide" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="140" cy="74" r="43"/><path d="M264 116l86 61m-24-2 24 2-10-22"/><rect x="23" y="144" width="132" height="108"/>
+    </g>
+  </defs>
+  <rect width="1120" height="400" rx="24" fill="url(#paper)"/>
+  <use href="#picture" x="36" y="50"/>
+  <path d="M539 200h40m-14-14 14 14-14 14" stroke="#d9fbeb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g transform="translate(604 50)">
+    <use href="#picture"/>
+    <use href="#guide" stroke="#fff" stroke-width="7"/>
+    <g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="140" cy="74" r="43" stroke="#db3347"/>
+      <path d="M264 116l86 61m-24-2 24 2-10-22" stroke="#095fdb"/>
+      <rect x="23" y="144" width="132" height="108" stroke="#7638b5"/>
+    </g>
+    <g stroke="#fff" stroke-width="2.5"><circle cx="98" cy="31" r="17" fill="#db3347"/><circle cx="251" cy="103" r="17" fill="#095fdb"/><circle cx="28" cy="138" r="17" fill="#7638b5"/></g>
+    <g stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M94 26l5-3v16m-4 0h8"/><path d="M245 99q1-5 6-5c5 0 8 5 4 9l-10 9h12"/><path d="M23 131q11-5 11 3 0 4-7 4 7 0 7 4 0 8-11 3"/>
+    </g>
+  </g>
+</svg>

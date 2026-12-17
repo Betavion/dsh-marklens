@@ -1,37 +1,89 @@
-# MarkLens for DeepSeek Harness
+# MarkLens · 给 DSH 的图片批注助手
 
-[简体中文](README.zh-CN.md) · [Acceptance matrix](docs/ACCEPTANCE.md) · [Verification status](docs/VERIFICATION.md)
+**简体中文** · [English](README.en.md) · [下载插件](https://github.com/Betavion/dsh-marklens/releases/tag/v0.1.0-beta.3) · [反馈问题](https://github.com/Betavion/dsh-marklens/issues) · [MIT](LICENSE)
 
-MarkLens adds numbered visual feedback to a DSH Web conversation. Point to an icon with an arrow, outline a region, or pin an exact location. Write a note next to each mark, then review the images and text **before** adding them to the active composer. MarkLens never sends the message.
+在 DeepSeek Harness（DSH）右侧栏圈出位置，写下每一处的修改意见。MarkLens 把**原图、编号参考图和对应的文字说明**一起放进当前消息框，由你检查后发送。
 
-**Beta, not an official DSH plugin.** Targets `^0.3.0-rc.1`. The adapter was checked against 0.3.0-rc.1 source. Local installation was verified on the Web profile. Browser rendering and end-to-end composer interaction still need validation. No runtime npm dependencies, no separate server. MIT licensed.
+![左侧是山湖插画原图；右侧用红圈标注热气球、蓝箭头指向木屋、紫框圈出松树。](docs/images/landscape.svg)
 
-## Install from a trusted local archive
+*标注示意，非界面截图。左边是原图，右边是给模型看的位置参考。下面三条批注放在消息正文中，不会盖住图片。*
 
-Use the prebuilt archive for the intended profile. Installation changes that profile across sessions. For example, in a disposable test profile:
+| 编号 | 位置 | 发给 DSH 的批注示例 |
+| --- | --- | --- |
+| ① | 红圈内的热气球 | 把气球改成浅黄色，保留原来的条纹。 |
+| ② | 蓝色箭头尖端的木屋 | 点亮窗户，屋顶和外墙不变。 |
+| ③ | 紫色矩形内的松树 | 只移除中间最高的那棵，补齐背后的湖面。 |
+
+## 📦 安装
+
+第三方 DSH Web 插件，需 `^0.3.0-rc.1`。当前为 **0.1.0-beta.3**，已在 DSH `0.3.0-rc.1` 的 Web 配置安装试用。无需单独启动服务，也不需要为插件配置 API 密钥。
+
+从 [GitHub Release](https://github.com/Betavion/dsh-marklens/releases/tag/v0.1.0-beta.3) 下载 `dsh-marklens-0.1.0-beta.3.tgz`，在下载目录执行：
 
 ```sh
-dsh plugin --profile demo add ./dsh-marklens-0.1.0-beta.3.tgz
+dsh plugin --profile web add ./dsh-marklens-0.1.0-beta.3.tgz
 ```
 
-Follow the plugin manager's activation instructions. For a linked checkout, build first and select its absolute directory in the DSH plugin manager. This beta is distributed locally; no registry availability is implied.
+若使用其他配置，请替换 `web`。安装会影响该配置下的所有会话。按插件管理器的提示完成启用；使用本地仓库时也可以直接添加已构建的项目目录。
 
-## Use
+## 📍 第一次批注
 
-1. Open the context menu on a loaded chat image (including the enlarged view) and choose **Annotate with MarkLens**. If the menu lacks a source session, confirm the destination before the image is cached. Close the lightbox to see the sidebar. Alternatively use the speech-bubble pencil in a workspace preview, or **MarkLens → Images & drafts** beside the composer for unsent files and saved work. Before the first message, look for **MarkLens** in the workspace row.
-2. Choose a tool. Drag to draw; click once for a pin. Click polygon vertices and finish at the starting point or press Enter. Enter confirms an inline note, Shift+Enter adds a line. Leave it blank if location alone is sufficient.
-3. Select a shape to move or resize it, or click its row to locate it. The palette describes the selected mark; choose a drawing tool again to set the next stroke. Drag the divider to resize notes. Use the eye to compare against the original.
-4. Add overall notes and choose **Preview & add**. Default: original + annotated PNG + numbered spatial notes. Other modes: guide and notes, or notes only. You can also download the guide or copy the text. If clipboard access is blocked, copy the selected text manually.
-5. Check the composer and wait for any host uploads before sending. The existing draft is preserved. A second import appends, never updates a previous message.
+1. **打开图片**。在对话图或放大图上右键选「用 MarkLens 批注」；工作区图片可点预览工具栏的气泡铅笔。若菜单没有提供图片来源会话，请先核对目标主会话。退出放大预览即可看到侧栏。
+2. **标出位置**。在图上拖动绘制，图钉只要点一下。多边形逐点点击，点起点或按 `Enter` 闭合。就地输入批注，`Shift + Enter` 换行，`Enter` 完成，也可跳过。
+3. **核对编号**。点下方列表定位图形，按 `V` 调整控制点。选中标注时色板修改当前项；重新选绘图工具则设置下一笔。眼睛按钮可临时对比原图。
+4. **导入草稿**。填写总体说明，点「预览并导入」，选择模式并核对附件，再点「导入当前消息框」。插件追加内容，保留已有文字、引用和附件，**不会自动发送**。
 
-Keys inside the editor: `V` select, `R` rectangle, `C` circle, `E` ellipse, `P` polygon, `F` freehand, `L` line, `A` arrow, `I` pin, `H` pan. Space-drag on the focused canvas or middle drag pans. Ctrl/Cmd+wheel or pinch zooms. Ctrl/Cmd+Z undoes (a vertex first), add Shift to redo. Esc cancels drawing, Delete removes a selection, Ctrl/Cmd+0 fits.
+**还没发出第一条消息？** 添加图片后，在工作区选择行点 **MarkLens**。已有对话可从消息框旁的「MarkLens · 图片与草稿」进入。没有附件和草稿时入口会隐藏。
 
-## Limits and local data
+## ✏️ 八种定位工具
 
-PNG, JPEG, WebP and GIF; 32 MiB and 32 megapixels per source, subject to tighter browser and DSH limits. The guide is a still image; an animated original is retained unchanged. External image URLs are not fetched. Use locally available images. Dense labels can overlap. The model must be able to read images for visual reasoning.
+![从左至右：矩形、正圆、椭圆、多边形、手绘、直线、箭头、图钉。](docs/images/tools.svg)
 
-Source bytes and edits are saved in this browser's IndexedDB by session and content hash. Close the editor, then delete a draft from the composer library to clear its copy. Storage can be evicted. On import DSH can start uploading images **before** you send. See [privacy](docs/PRIVACY.md) and [message format](docs/PROTOCOL.md).
+| 目的 | 工具与快捷键 | 消息里的位置描述 |
+| --- | --- | --- |
+| 指定区域 | 矩形 `R`、正圆 `C`、椭圆 `E` | 对角点，或圆心与半径 |
+| 描述不规则轮廓 | 多边形 `P`、手绘 `F` | 顶点，或包围盒与轨迹采样 |
+| 指定边界或方向 | 直线 `L`、箭头 `A` | 有序端点，箭头明确标出目标点 |
+| 指定一个细节 | 图钉 `I` | 精确落点 |
 
-## Development
+坐标以原图左上角为原点，同时给出像素和百分比。例如，800 × 480 图片中 `(600, 120)` 对应 `(75%, 25%)`。放大、平移不改变坐标。详见[图文协议](docs/PROTOCOL.md)。
 
-Use Node 22.13+ or 24 and npm. `npm ci --ignore-scripts`, `npm run check`, `npm pack`. The committed client bundle is rebuilt by CI. See [contributing](CONTRIBUTING.md) and [architecture](docs/ARCHITECTURE.md).
+## 💬 选择导入内容
+
+| 模式 | 添加到消息框 | 适合 |
+| --- | --- | --- |
+| 完整（默认） | 原图 + 编号 PNG + 文字 | 修图、界面调整；已在草稿中的同一原图会复用 |
+| 标准 | 编号 PNG + 文字 | 已有原图，只需说明位置 |
+| 仅文字 | 编号、坐标与批注 | 继续讨论，或附件数量受限 |
+
+重复导入会追加新内容，不会替换上一版。也可以在预览页下载标注图、复制说明。剪贴板权限受限时，可手动复制已选中的文字。
+
+<details>
+<summary>更多快捷键、保存与图片限制</summary>
+
+- 画布聚焦时，空格拖动、中键拖动或 `H` 平移；`Ctrl/Cmd + 滚轮` 或双指缩放，`Ctrl/Cmd + 0` 适应窗口。
+- `Ctrl/Cmd + Z` 撤销，多边形优先撤回顶点；加 `Shift` 重做。`Esc` 取消绘制，`Delete` 删除选中项。
+- 常规入口支持 PNG、JPEG、WebP 和 GIF。单张源图上限 32 MiB、3200 万像素；浏览器和宿主可能更严格。动图按静帧标注。编号密集时可能重叠。
+- 等待「已在本机保存」后再刷新。已完成标注按会话和图片内容恢复，不保留跨刷新撤销历史。临时模式下请先导出。
+
+</details>
+
+## 🔒 数据与隐私
+
+插件不覆盖原文件，不调用第三方图片服务。原图和批注保存在当前站点浏览器的 IndexedDB 中，不跨设备同步。关闭编辑标签后，可在「图片与草稿」逐条清理。卸载插件不会清空浏览器缓存。
+
+**导入不等于发送。** DSH 可能在导入草稿附件时立即上传到主机。原图保留元数据，标注不是打码；请勿直接导入需要脱敏的原件。[隐私说明](docs/PRIVACY.md)
+
+## 🛠️ 开发与贡献
+
+使用 Node.js 22.13+ 或 24、npm 和 tar。构建产物随仓库提交；运行时复用 DSH 提供的 React。
+
+```sh
+npm ci --ignore-scripts
+npm run check
+npm pack
+```
+
+[贡献指南](CONTRIBUTING.md) · [技术架构](docs/ARCHITECTURE.md) · [49 项验收清单](docs/ACCEPTANCE.md) · [验证记录](docs/VERIFICATION.md) · [更新日志](CHANGELOG.md) · [安全反馈](SECURITY.md)
+
+采用 [MIT 许可证](LICENSE)。允许使用、修改、商用和再分发，请保留版权与许可声明。

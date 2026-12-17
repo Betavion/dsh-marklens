@@ -1,0 +1,26 @@
+name: 缺陷报告 / Bug report
+description: 提交可复现的问题 / Report a reproducible problem
+body:
+  - type: markdown
+    attributes:
+      value: 请使用无敏感信息的样图。不要上传密钥、个人截图或会话日志。 / Use synthetic examples. Never share credentials or private logs.
+  - type: input
+    id: environment
+    attributes:
+      label: MarkLens、DSH 和浏览器版本 / Versions
+      placeholder: MarkLens 0.1.0-beta.3, DSH 0.3.0-rc.1, Firefox
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 从哪个图片入口开始？ / Which image entry did you use?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期和实际结果 / Expected and actual results
+    validations:
+      required: true
